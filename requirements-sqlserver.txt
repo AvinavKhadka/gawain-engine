@@ -1,0 +1,8 @@
+# Optional: SQL Server connectivity for schema discovery + text->SQL execution.
+# Gawain runs without this — it only becomes necessary to point the engine at a
+# live SQL Server instance.
+#
+# On Linux/Debian you also need the unixODBC headers to build pyodbc:
+#   apt-get update && apt-get install -y --no-install-recommends \
+#       gcc unixodbc unixodbc-dev
+pyodbc==5.2.0

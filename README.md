@@ -28,6 +28,24 @@ pandas DataFrame
 
 ---
 
+## Quick start (Docker) — no SQL Server required
+
+The fastest way to run Gawain is with Docker. It builds the frontend and backend
+into a single image and runs a local Ollama LLM alongside it — **no SQL Server
+needed to start**:
+
+```bash
+docker compose up --build
+docker compose exec ollama ollama pull llama3.1:latest
+# open http://localhost:8000
+```
+
+See **[DOCKER.md](DOCKER.md)** for the full container guide, including how to
+build a custom local model from the bundled `train/Modelfile` and how to
+optionally connect a SQL Server later.
+
+---
+
 ## Features
 
 | Feature | Detail |

@@ -5,7 +5,14 @@ server/database.py — SQL Server connection, schema discovery, query execution,
 
 import math
 import re
-import pyodbc
+
+# SQL Server connectivity is optional. Gawain boots and serves the UI without it;
+# only schema discovery / SQL execution require a live SQL Server instance.
+try:
+    import pyodbc
+except ImportError:  # pyodbc not installed (default Docker image)
+    pyodbc = None
+
 import pandas as pd
 from tabulate import tabulate
 
@@ -45,6 +52,13 @@ ORDER BY dd.CalendarYear DESC, dd.MonthNumberOfYear DESC
 
 
 def get_connection():
+    if pyodbc is None:
+        raise RuntimeError(
+            "SQL Server support is not installed. The app runs without a data "
+            "server by default; to enable database features install pyodbc "
+            "(see requirements-sqlserver.txt) and set DB_SERVER / DB_DATABASE "
+            "in your environment."
+        )
     return pyodbc.connect(get_connection_string(), timeout=30)
 
 

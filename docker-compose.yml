@@ -1,0 +1,72 @@
+# Gawain — app + local Ollama LLM + optional SQL Server
+#
+# Decoupled by design: SQL Server is OPTIONAL. The app only needs Ollama to
+# boot and serve the UI; it never hard-depends on the database, so
+# `docker compose up` runs fine with no SQL Server present (the health endpoint
+# just reports "database": false).
+#
+#   docker compose up                  # app + ollama (no database)
+#   docker compose --profile db up     # app + ollama + SQL Server
+#
+# After starting with the `db` profile, the app targets the `mssql` service
+# automatically (see the DB_* defaults under `app`). Pull a model once:
+#   docker compose exec ollama ollama pull llama3.1:latest
+
+services:
+  app:
+    build: .
+    container_name: gawain-app
+    ports:
+      - "8000:8000"
+    environment:
+      # ── Local LLM ─────────────────────────────────────────────────────────
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:latest}
+
+      # ── SQL Server (decoupled: app still boots if mssql is unreachable) ──
+      # Defaults point at the `mssql` service below. Override via .env.
+      DB_SERVER: ${DB_SERVER:-mssql}
+      DB_DATABASE: ${DB_DATABASE:-master}
+      DB_DRIVER: ${DB_DRIVER:-ODBC Driver 18 for SQL Server}
+      DB_USER: ${DB_USER:-sa}
+      DB_PASSWORD: ${DB_PASSWORD:-${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}}
+    volumes:
+      - ./storage:/app/storage          # persist history.db + analytics.duckdb
+    depends_on:
+      - ollama                          # NOTE: mssql intentionally NOT listed
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: gawain-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama            # persist downloaded models
+    restart: unless-stopped
+    # ── NVIDIA GPU passthrough (requires nvidia-container-toolkit) ──
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # ── Optional SQL Server (only starts with: docker compose --profile db up) ──
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: gawain-mssql
+    profiles: ["db"]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql:/var/opt/mssql            # persist database files
+    restart: unless-stopped
+
+volumes:
+  ollama:
+  mssql:
